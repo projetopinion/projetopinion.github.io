@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <!-- viewport-fit=cover : occupe aussi les zones de l'encoche et de la barre d'accueil.
+         maximum-scale=1 : évite le zoom automatique de Safari au toucher d'un champ. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <title>Opinion</title>
+    <!-- Couleur des barres du navigateur (haut et bas), comme le fond de l'app. -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000" />
+    <!-- Ajout à l'écran d'accueil : ouverture en plein écran, sans barre d'adresse. -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Opinion" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Safari fait commencer la page SOUS l'heure, mais y laisse voir ce qui a
+      // défilé au-dessus. L'app est donc allongée de cette hauteur, et la page
+      // maintenue défilée d'autant (cf. le script en bas) : l'app occupe tout
+      // l'écran. Safari n'indique pas cette hauteur : déduite du modèle.
+      (function () {
+        var HEIGHTS = {
+          568: 20, 667: 20, 736: 20, 812: 44, 896: 44, 844: 47, 926: 47,
+          852: 59, 932: 59, 874: 62, 956: 62, 912: 68,
+        };
+        var update = function () {
+          var isIphoneSafari =
+            /iPhone/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches;
+          var isPortrait = window.matchMedia('(orientation: portrait)').matches;
+          window.__statusBarHeight = isIphoneSafari && isPortrait ? HEIGHTS[Math.max(screen.width, screen.height)] || 44 : 0;
+          document.documentElement.style.setProperty('--status-bar', window.__statusBarHeight + 'px');
+        };
+        update();
+        window.addEventListener('resize', update);
+      })();
+    </script>
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background-color: #ffffff;
+      }
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      /* L'app passe sous la barre d'adresse, posée par-dessus la page. La
+         hauteur recouverte est rendue en marge du bas par
+         web-stubs/native-safe-area-provider.js. */
+      :root {
+        --page-height: calc(100vh + var(--status-bar, 0px));
+        --page-height: calc(100lvh + var(--status-bar, 0px));
+        --app-height: var(--page-height);
+      }
+      /* Hauteur constante : la page reste défilable quand l'app se réduit
+         au-dessus du clavier. */
+      body {
+        min-height: var(--page-height);
+      }
+      /* Safari sur iPhone : 100lvh s'arrête avant le bord de l'écran (environ
+         60 px manquants sous la barre), on dépasse donc volontairement. */
+      @supports (-webkit-touch-callout: none) {
+        @media (display-mode: browser) {
+          :root {
+            --page-height: calc(100lvh + 80px + var(--status-bar, 0px));
+          }
+        }
+      }
+      #root {
+        display: flex;
+        position: relative;
+        top: var(--app-top, 0px);
+        height: var(--app-height);
+        overflow: hidden;
+      }
+      /* Fenêtres (Modal de react-native-web) : même hauteur. absolute, car
+         Safari coupe les éléments « fixed » au-dessus de sa barre, et prend
+         leur couleur pour ses bandes du haut et du bas (grises après la
+         fermeture d'une fenêtre à voile). Ciblé par aria-modal seul : le rôle
+         « dialog » manque pendant l'ouverture et la fermeture. */
+      body > div:not(#root):has([aria-modal='true']) {
+        position: absolute;
+        top: var(--app-top, 0px);
+        left: 0;
+        right: 0;
+        z-index: 9999;
+        height: var(--app-height);
+        overflow: hidden;
+      }
+      body > div:not(#root) > div:has([aria-modal='true']),
+      [aria-modal='true'] {
+        position: absolute !important;
+        bottom: auto !important;
+        height: var(--app-height);
+      }
+      /* Ordinateur, tablette : l'app dans une colonne au centre, fenêtres
+         comprises. Même largeur que web-stubs/dimensions.js. */
+      :root {
+        --column-width: 600px;
+        --column-border: #e5e7eb;
+      }
+      @media (min-width: 601px) {
+        #root {
+          width: var(--column-width);
+          margin: 0 auto;
+          box-shadow: 0 0 0 1px var(--column-border);
+        }
+        body > div:not(#root):has([aria-modal='true']) {
+          left: calc(50% - var(--column-width) / 2);
+          right: auto;
+          width: var(--column-width);
+        }
+        body > div:not(#root) > div:has([aria-modal='true']),
+        [aria-modal='true'] {
+          left: 0 !important;
+          right: 0 !important;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --column-border: #26262a;
+        }
+      }
+      /* Clavier ouvert : les fonds prolongés (extendBackgrounds, script du bas)
+         restent visibles sous l'app, derrière les boutons de Safari. */
+      html[data-keyboard] {
+        --bottom-inset: var(--keyboard-inset, 0px) !important;
+      }
+      html[data-keyboard] #root,
+      html[data-keyboard] body > div:not(#root):has([aria-modal='true']) {
+        overflow: visible;
+      }
+      /* Champs : pas de contour bleu du navigateur (le curseur suffit), et
+         hauteur ajustée au texte plutôt que deux lignes d'office. */
+      input,
+      textarea {
+        outline: none;
+      }
+      textarea {
+        field-sizing: content;
+      }
+      /* Écran tactile : pas de cadre bleu sur le bouton sélectionné d'office à
+         l'ouverture d'une fenêtre. Gardé à la souris et au clavier. */
+      @media (hover: none) {
+        :focus {
+          outline: none !important;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background-color: #000000;
+        }
+      }
+    </style>
+  <link rel="icon" href="/favicon.ico"/></head>
+
+  <body>
+    <noscript>Activez JavaScript pour utiliser Opinion.</noscript>
+    <div id="root"></div>
+    <script>
+      // Place l'app dans la partie visible de l'écran.
+      // - Sans clavier : #root dépasse volontairement sous la barre d'adresse,
+      //   et Safari en profitait pour faire défiler la page entière (toute
+      //   l'app remontait) : on la remet en place, c'est-à-dire défilée de la
+      //   hauteur de l'heure (--status-bar, cf. le script du haut).
+      // - Clavier ouvert : Safari ne réduit pas la page, il la décale. L'app est
+      //   donc ramenée à la zone visible au-dessus du clavier.
+      (function () {
+        var viewport = window.visualViewport;
+        var root = document.getElementById('root');
+        var style = document.documentElement.style;
+        var KEYBOARD_MIN_HEIGHT = 150;
+        // Hauteur visible sans clavier. innerHeight ne suffit pas : Safari le
+        // réduit parfois quand le clavier s'ouvre. 100svh, lui, ne bouge pas.
+        var ruler = document.createElement('div');
+        ruler.style.cssText =
+          'position:absolute;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+        document.body.appendChild(ruler);
+        window.__visibleHeight = function () {
+          return Math.max(ruler.offsetHeight, window.innerHeight);
+        };
+        var isTyping = function () {
+          var element = document.activeElement;
+          return !!element && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA');
+        };
+        // Listes déjà tout en bas (discussion) : elles y restent quand la
+        // hauteur change, pour que le dernier message reste visible.
+        var listsAtBottom = function () {
+          return Array.prototype.filter.call(root.querySelectorAll('div'), function (element) {
+            return (
+              element.scrollHeight > element.clientHeight + 1 &&
+              element.scrollTop > 0 &&
+              element.scrollHeight - element.clientHeight - element.scrollTop < 40
+            );
+          });
+        };
+        // Clavier ouvert, Safari laisse voir la page derrière ses boutons, sous
+        // l'app réduite : les fonds et voiles qui touchent le bas de l'app y sont
+        // prolongés par une ombre de même couleur (sinon, bande blanche).
+        var extended = [];
+        var restoreBackgrounds = function () {
+          extended.reverse().forEach(function (item) {
+            item.element.style[item.property] = item.previous;
+          });
+          extended = [];
+        };
+        var override = function (element, property, value) {
+          extended.push({ element: element, property: property, previous: element.style[property] });
+          element.style[property] = value;
+        };
+        var extendBackgrounds = function () {
+          restoreBackgrounds();
+          var app = root.getBoundingClientRect();
+          Array.prototype.forEach.call(document.body.querySelectorAll('div'), function (element) {
+            var rect = element.getBoundingClientRect();
+            if (rect.width < app.width - 1 || rect.height < app.height / 2) return;
+            if (Math.abs(rect.bottom - app.bottom) > 1) return;
+            var color = getComputedStyle(element).backgroundColor;
+            if (color === 'transparent' || color === 'rgba(0, 0, 0, 0)') return;
+            override(element, 'boxShadow', '0 ' + Math.floor(rect.height) + 'px 0 0 ' + color);
+            // Conteneurs qui couperaient ce prolongement.
+            for (var parent = element.parentElement; parent && parent !== root && parent !== document.body; parent = parent.parentElement) {
+              if (getComputedStyle(parent).overflowY === 'hidden') override(parent, 'overflow', 'visible');
+            }
+          });
+        };
+        // Champ resté sous le clavier : on fait défiler sa liste, pas la page.
+        var revealField = function () {
+          var field = document.activeElement;
+          if (!isTyping() || !root.contains(field)) return;
+          for (var list = field.parentElement; list && list !== root; list = list.parentElement) {
+            if (list.scrollHeight <= list.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(list).overflowY)) continue;
+            var hidden = field.getBoundingClientRect().bottom + 16 - Math.min(list.getBoundingClientRect().bottom, root.getBoundingClientRect().bottom);
+            if (hidden > 0) list.scrollTop += hidden;
+            return;
+          }
+        };
+        // Barre de saisie posée en bas (discussions, commentaires) : l'app se
+        // réduit en même temps que le clavier monte, au lieu de bondir avant lui.
+        // Ralentissement mesuré sur le clavier d'iOS.
+        var rise = { frame: 0 };
+        var isBottomBarField = function (target) {
+          var field = document.activeElement;
+          if (!isTyping() || root.offsetHeight <= target) return false;
+          for (var parent = field.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+            if (parent.scrollHeight > parent.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(parent).overflowY)) return false;
+          }
+          return field.getBoundingClientRect().bottom > window.__visibleHeight() - 120;
+        };
+        var stopRise = function () {
+          cancelAnimationFrame(rise.frame);
+          rise.frame = 0;
+          style.removeProperty('--keyboard-inset');
+        };
+        var startRise = function (target, lists) {
+          if (rise.frame) lists = rise.lists;
+          var from = root.offsetHeight;
+          var inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom-inset')) || 0;
+          var start = performance.now();
+          cancelAnimationFrame(rise.frame);
+          rise.lists = lists;
+          var step = function () {
+            var elapsed = performance.now() - start;
+            var left = elapsed < 320 ? Math.exp(-elapsed / 60) : 0;
+            style.setProperty('--app-height', target + (from - target) * left + 'px');
+            style.setProperty('--keyboard-inset', inset * left + 'px');
+            lists.forEach(function (element) {
+              element.scrollTop = element.scrollHeight;
+            });
+            if (left) {
+              rise.frame = requestAnimationFrame(step);
+              return;
+            }
+            stopRise();
+            restoreBackgrounds();
+            extendBackgrounds();
+            window.dispatchEvent(new Event('app-height-change'));
+          };
+          step();
+        };
+        var currentHeight = '';
+        var update = function () {
+          // Fenêtre à place fixe, déjà au-dessus du clavier (web-password-prompt) :
+          // l'app garde sa taille et ne bouge pas.
+          var keepSize = !!document.querySelector('[data-keep-size]');
+          var keyboardOpen =
+            !keepSize &&
+            !!viewport &&
+            isTyping() &&
+            Math.abs(viewport.scale - 1) < 0.01 &&
+            window.__visibleHeight() - viewport.height > KEYBOARD_MIN_HEIGHT;
+          var statusBar = window.__statusBarHeight;
+          var height = keyboardOpen ? Math.round(viewport.height) + statusBar + 'px' : '';
+          if (height !== currentHeight) {
+            var lists = listsAtBottom();
+            currentHeight = height;
+            var isRising = !!height && (rise.frame !== 0 || isBottomBarField(parseInt(height, 10)));
+            if (isRising) startRise(parseInt(height, 10), lists);
+            else {
+              stopRise();
+              if (height) style.setProperty('--app-height', height);
+              else style.removeProperty('--app-height');
+            }
+            if (height) document.documentElement.setAttribute('data-keyboard', '');
+            else document.documentElement.removeAttribute('data-keyboard');
+            if (height) requestAnimationFrame(extendBackgrounds);
+            else restoreBackgrounds();
+            lists.forEach(function (element) {
+              element.scrollTop = element.scrollHeight;
+            });
+            if (height && !isRising) requestAnimationFrame(revealField);
+            // Marges de sécurité recalculées (web-stubs/native-safe-area-provider.js).
+            if (!isRising) window.dispatchEvent(new Event('app-height-change'));
+          }
+          // Zoom de l'utilisateur en cours : ne pas y toucher.
+          var isZoomed = !!viewport && Math.abs(viewport.scale - 1) >= 0.01;
+          if (!isZoomed && (Math.abs(window.scrollY - statusBar) > 0.5 || window.scrollX !== 0)) {
+            window.scrollTo(0, statusBar);
+          }
+          if (keyboardOpen) style.setProperty('--app-top', Math.max(0, Math.round(viewport.pageTop) - statusBar) + 'px');
+          else style.removeProperty('--app-top');
+        };
+        if (viewport) {
+          viewport.addEventListener('resize', update);
+          viewport.addEventListener('scroll', update);
+        }
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('touchend', update, { passive: true });
+        // Safari déplace la page en plusieurs temps quand le clavier s'ouvre ou se
+        // ferme, sans toujours le signaler : vérifié à chaque image.
+        var followUntil = 0;
+        var follow = function () {
+          update();
+          if (performance.now() < followUntil) requestAnimationFrame(follow);
+        };
+        var startFollowing = function () {
+          var isFollowing = performance.now() < followUntil;
+          followUntil = performance.now() + 1000;
+          if (!isFollowing) requestAnimationFrame(follow);
+        };
+        window.addEventListener('focusin', function () {
+          // Clavier déjà ouvert : le nouveau champ est montré tout de suite.
+          if (currentHeight) revealField();
+          startFollowing();
+        });
+        window.addEventListener('focusout', startFollowing);
+        window.addEventListener('resize', update);
+        window.addEventListener('pageshow', update);
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        update();
+
+        // Molette à côté de la colonne (grand écran) : fait défiler sa liste.
+        window.addEventListener(
+          'wheel',
+          function (event) {
+            if (event.target !== document.body && event.target !== document.documentElement) return;
+            var box = root.getBoundingClientRect();
+            var list = document.elementFromPoint(box.left + box.width / 2, window.innerHeight / 2);
+            while (list && !(list.scrollHeight > list.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(list).overflowY))) {
+              list = list.parentElement;
+            }
+            if (list) list.scrollTop += event.deltaY;
+          },
+          { passive: true }
+        );
+
+        // Le doigt ne doit faire défiler que les listes, jamais la page : elle
+        // bougerait puis reviendrait d'un coup.
+        var startX = 0;
+        var startY = 0;
+        var hasVerticalList = false;
+        // Même chose pour les champs activés par l'app (loupe, fenêtres).
+        var nativeFocus = HTMLElement.prototype.focus;
+        HTMLElement.prototype.focus = function (options) {
+          var isField = this.tagName === 'INPUT' || this.tagName === 'TEXTAREA';
+          return nativeFocus.call(
+            this,
+            isField && window.__statusBarHeight ? Object.assign({}, options, { preventScroll: true }) : options
+          );
+        };
+        // Champ de la bulle touchée (le champ y est plus petit que la bulle), sauf
+        // sur un bouton de la bulle (œil, croix).
+        var fieldOfBubble = function (element) {
+          for (var i = 0; element && element !== root && i < 3; i++, element = element.parentElement) {
+            if (element.matches('[tabindex],button,a,[role=button]')) return null;
+            var fields = element.querySelectorAll('input,textarea');
+            if (fields.length > 1 || element.offsetHeight > 170) return null;
+            if (fields.length === 1) {
+              var isBubble = getComputedStyle(element).borderTopLeftRadius !== '0px';
+              if (isBubble) return fields[0];
+            }
+          }
+          return null;
+        };
+        // Bouton dans la bulle du champ actif (œil, croix) : le clavier reste ouvert.
+        document.addEventListener('mousedown', function (event) {
+          var field = document.activeElement;
+          if (!isTyping() || !event.target.closest || event.target === field) return;
+          var bubble = field.parentElement;
+          if (bubble && bubble !== root && bubble.offsetHeight <= 170 && bubble.contains(event.target)) event.preventDefault();
+        });
+        // Au toucher d'un champ, Safari fait défiler la page pour le montrer :
+        // l'écran descendait puis remontait. Le champ est donc activé ici, sans
+        // défilement (preventScroll). Déjà actif : laissé à Safari (curseur).
+        document.addEventListener(
+          'touchend',
+          function (event) {
+            var field = event.target;
+            if (!window.__statusBarHeight || !event.cancelable || event.touches.length > 0) return;
+            // Doigt posé dans la bulle, à côté du texte : même chose que sur le champ.
+            if (field.tagName !== 'INPUT' && field.tagName !== 'TEXTAREA') field = fieldOfBubble(field);
+            if (!field) return;
+            if (/^(checkbox|radio|file|range|color|date|time)$/.test(field.type)) return;
+            if (field === document.activeElement || field.disabled || field.readOnly) return;
+            var touch = event.changedTouches[0];
+            if (Math.abs(touch.clientX - startX) > 10 || Math.abs(touch.clientY - startY) > 10) return;
+            event.preventDefault();
+            field.focus({ preventScroll: true });
+            try {
+              field.setSelectionRange(field.value.length, field.value.length);
+            } catch (error) {
+              // Types sans curseur réglable (e-mail, nombre).
+            }
+          },
+          { passive: false }
+        );
+        document.addEventListener(
+          'touchstart',
+          function (event) {
+            startX = event.touches[0].clientX;
+            startY = event.touches[0].clientY;
+            hasVerticalList = false;
+            for (var element = event.target; element && element !== document.body; element = element.parentElement) {
+              if (element.scrollHeight <= element.clientHeight + 1) continue;
+              if (!/auto|scroll/.test(getComputedStyle(element).overflowY)) continue;
+              hasVerticalList = true;
+              // Arrivée au bout, la liste rebondit sans entraîner la page.
+              element.style.overscrollBehaviorY = 'contain';
+            }
+          },
+          { passive: true }
+        );
+        document.addEventListener(
+          'touchmove',
+          function (event) {
+            if (hasVerticalList || event.touches.length > 1 || !event.cancelable || !window.__statusBarHeight) return;
+            var dx = Math.abs(event.touches[0].clientX - startX);
+            var dy = Math.abs(event.touches[0].clientY - startY);
+            if (dy > dx) event.preventDefault();
+          },
+          { passive: false }
+        );
+      })();
+    </script>
+  <script src="/expo/static/js/web/entry-4258b2243c306921769400b012c91acd.js" defer></script>
+</body>
+</html>
