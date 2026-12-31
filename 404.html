@@ -5,7 +5,46 @@
     <!-- viewport-fit=cover : occupe aussi les zones de l'encoche et de la barre d'accueil.
          maximum-scale=1 : évite le zoom automatique de Safari au toucher d'un champ. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-    <title>Opinion</title>
+    <title>Projet Opinion : sondages d'opinion en ligne</title>
+    <!-- Référencement Google. L'adresse est aussi dans robots.txt et sitemap.xml :
+         à changer partout en cas de nom de domaine. -->
+    <meta name="description" content="Répondez à des sondages d'opinion en ligne, découvrez les statistiques démographiques des résultats et débattez. Dans votre navigateur ou sur iPhone." />
+    <link rel="canonical" href="https://projetopinion.github.io/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="Projet Opinion" />
+    <meta property="og:title" content="Projet Opinion : sondages d'opinion en ligne" />
+    <meta property="og:description" content="Répondez à des sondages d'opinion en ligne, découvrez les statistiques démographiques des résultats et débattez. Dans votre navigateur ou sur iPhone." />
+    <meta property="og:url" content="https://projetopinion.github.io/" />
+    <meta property="og:image" content="https://projetopinion.github.io/apple-touch-icon.png" />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Projet Opinion",
+            "alternateName": "Opinion",
+            "url": "https://projetopinion.github.io/",
+            "inLanguage": "fr"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Projet Opinion",
+            "url": "https://projetopinion.github.io/",
+            "description": "Répondez à des sondages d'opinion en ligne, découvrez les statistiques démographiques des résultats et débattez. Dans votre navigateur ou sur iPhone.",
+            "applicationCategory": "SocialNetworkingApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "fr",
+            "sameAs": [
+              "https://opinionprojectdev.github.io/",
+              "https://apps.apple.com/fr/app/projet-opinion/id6847267554"
+            ]
+          }
+        ]
+      }
+    </script>
     <!-- Couleur des barres du navigateur (haut et bas), comme le fond de l'app. -->
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
@@ -159,7 +198,11 @@
   <link rel="icon" href="/favicon.ico"/></head>
 
   <body>
-    <noscript>Activez JavaScript pour utiliser Opinion.</noscript>
+    <noscript>
+      <h1>Projet Opinion</h1>
+      <p>Répondez à des sondages d'opinion en ligne, découvrez les statistiques démographiques des résultats et débattez. Dans votre navigateur ou sur iPhone.</p>
+      <p>Activez JavaScript pour utiliser Opinion, ou <a href="https://opinionprojectdev.github.io/">découvrez le projet</a>.</p>
+    </noscript>
     <div id="root"></div>
     <script>
       // Place l'app dans la partie visible de l'écran.
